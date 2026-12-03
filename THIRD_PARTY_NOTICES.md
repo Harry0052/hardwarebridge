@@ -1,0 +1,1 @@
+The archived upstream station measurement excerpt is credited separately under CC BY 4.0 in [data sources](docs/data-sources.md). The source code is MIT and the web bundle has no third-party runtime libraries. Python, the C toolchain and browser are external requirements, not redistributed.

@@ -1,0 +1,16 @@
+name: Host replay
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test
+      - run: python3 tools/replay.py --web-output dist
+      - run: node --check web/app.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hardwarebridge-web
+          path: dist
