@@ -1,5 +1,7 @@
 name: Host replay
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -8,9 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: make test
-      - run: python3 tools/replay.py --web-output dist
-      - run: node --check web/app.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hardwarebridge-web
-          path: dist
+      - run: make site
+      - run: python3 -c "import json; r=json.load(open('dist/reports.json')); assert r['exact_122153']==370196; assert r['cases']['mote1-fixed']['degraded_polls']==3648"
+      - run: test ! -e dist/intel-lab-data.txt.gz
+      - run: test -f dist/index.html && test -f dist/mote1-fixed.jsonl

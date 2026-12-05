@@ -27,8 +27,9 @@ int main(int argc, char **argv) {
       if (errno || next == start) return 65;
       start = next;
     }
-    if (strcmp(start, "\n") != 0 || ++size > 4096u || values[0] <= (long)previous ||
-        values[0] > 4100000 || values[1] < 0 || values[1] > 3 ||
+    /* Caps match tools/replay.py: 100000 polls, replay tick <= 4e9 ms. */
+    if (strcmp(start, "\n") != 0 || ++size > 100000u || values[0] <= (long)previous ||
+        values[0] > 4000000000LL || values[1] < 0 || values[1] > 3 ||
         values[2] < INT16_MIN || values[2] > INT16_MAX) return 65;
     tick = (uint32_t)values[0];
     const int status = (int)values[1], value = (int)values[2];
