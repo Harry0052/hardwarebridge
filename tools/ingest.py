@@ -1,39 +1,42 @@
-"""Rebuild the compact station temperature-only fixture from the original UCI zip."""
-from decimal import Decimal
-import csv
-import hashlib
-import io
+"""Verify the pinned Intel Lab archive and print the measured counts."""
+
 import json
-from pathlib import Path
 import sys
-from zipfile import ZipFile
+from pathlib import Path
 
-STEM = "PRSA_Data_Aotizhongxin_20130301-20170228.csv"
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools.lablog import ARCHIVE_SHA256, load
 
 
-def ingest(src):
-    if src.stat().st_size > 20 * 1024 * 1024:
-        raise ValueError("archive exceeds allowed size")
-    digest = hashlib.sha256(src.read_bytes()).hexdigest()
-    if digest != "b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4": raise ValueError("archive checksum does not match approved source")
-    with ZipFile(src) as archive:
-        nested = next((x for x in archive.namelist() if x.rstrip("/").endswith(".zip")), None)
-        if nested:
-            with ZipFile(io.BytesIO(archive.read(nested))) as inner:
-                f = next(x for x in inner.namelist() if x.endswith(STEM) and not x.startswith("__MACOSX"))
-                content = inner.read(f)
-        else:
-            f = next(x for x in archive.namelist() if x.endswith(STEM) and not x.startswith("__MACOSX"))
-            content = archive.read(f)
-    trace = []
-    for row in csv.DictReader(io.StringIO(content.decode("utf-8-sig"))):
-        timestamp = "{year}-{month:02}-{day:02}T{hour:02}:00".format(**{key: int(row[key]) for key in ("year","month","day","hour")})
-        value = None if row["TEMP"] == "NA" else int(Decimal(row["TEMP"])*10)
-        trace.append([timestamp,value])
-    return {"station":"Aotizhongxin","observation_units":"tenths of a degree Celsius",
-            "archive_sha256":digest,"archive_rows":len(trace),"rows":trace[:4096]}
+def main() -> None:
+    log = load()
+    stats = log.stats
+    json.dump(
+        {
+            "archive_sha256": ARCHIVE_SHA256,
+            "rows": stats.rows,
+            "blank": stats.blank,
+            "bad_width": stats.bad_width,
+            "empty_mote": stats.empty_mote,
+            "mote_outside": stats.mote_outside,
+            "roster": stats.roster,
+            "empty_channel": stats.empty_channel,
+            "temperature_readings": stats.temperature_readings,
+            "exact_122153": stats.exact_122153,
+            "exact_122134": stats.exact_122134,
+            "pair_122153_humidity_-3.91901": stats.pair_122153_humidity,
+            "motes_with_exact_122153": stats.motes_with_exact,
+            "stamp_min": stats.stamp_min,
+            "stamp_max": stats.stamp_max,
+        },
+        sys.stdout,
+        indent=2,
+    )
+    sys.stdout.write("\n")
 
 
 if __name__ == "__main__":
-    (ROOT/"data/temperature.json").write_text(json.dumps(ingest(Path(sys.argv[1])),separators=(",",":"))+"\n")
+    main()
